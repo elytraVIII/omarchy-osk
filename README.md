@@ -20,7 +20,7 @@ A native, theme-aware **Quickshell** on-screen keyboard plugin for **Omarchy** (
 
 ## Features
 - **Follows Omarchy themes live:** Uses `qs.Commons.Color` and `qs.Commons.Style` tokens (`Color.popups.*`, `Color.accent`, `Color.urgent`, `Style.fontFamily`, `Style.cornerRadius`), so switching themes recolors the keyboard and launch button immediately.
-- **Floating launch circle:** Renders a small circle (`󰌌`) on the right edge of the screen that launches the keyboard, auto-tucks after 4s idle, and **automatically hides** while the keyboard is open.
+- **Draggable floating launch circle:** Renders a small circle (`󰌌`) that can be dragged anywhere on screen (position saved across restarts/rotations), auto-dims after 4s idle (and tucks into the left/right edge when parked there), and **automatically hides** while the keyboard is open.
 - **Always on top:** Runs on `WlrLayer.Overlay` (above all normal, floating, and fullscreen windows) and watches Hyprland `openlayer` events to auto-raise above newly opened overlays (`omarchy-menu`, notifications, OSD, clipboard, etc.).
 - **Built-in close button & IPC:** Sleek `✕` in the top-right corner, the top-bar toggle icon, and `omarchy-shell osk {show,hide,toggle}`.
 - **Overlay resize signal:** Writes `<height> <output>` (e.g. `336 DSI-1`) when open — or `0` when hidden — to `$XDG_RUNTIME_DIR/omarchy-osk-height` so floating menus (`Menu.qml`, `Clipboard.qml`, `Emojis.qml`) shrink and re-center above the keyboard only on the active display.

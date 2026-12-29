@@ -13,6 +13,10 @@ BarWidget {
 
   property bool keyboardOpen: false
   property bool fabTucked: false
+  property bool fabPlaced: false
+  property bool fabDragging: false
+  property real fabX: 0
+  property real fabY: 0
   property bool raiseRemapping: false
   property bool shiftActive: false
   property bool capsActive: false
@@ -34,9 +38,54 @@ BarWidget {
   readonly property string uiFont: Commons.Style.fontFamily || "monospace"
   readonly property string ydotoolSocket: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/.ydotool_socket"
   readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
+  readonly property string stateDir: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
+  readonly property string fabPosPath: stateDir ? stateDir + "/omarchy/osk-fab-pos" : ""
   readonly property string insetFilePath: runtimeDir ? runtimeDir + "/omarchy-osk-height" : ""
   readonly property int keyboardHeight: 336
   readonly property string activeOutput: (oskWindow.screen && oskWindow.screen.name) ? String(oskWindow.screen.name) : ""
+
+  function saveFabPosition() {
+    if (!root.fabPosPath || fabCanvas.width <= 0 || fabCanvas.height <= 0) return
+    var maxX = Math.max(1, fabCanvas.width - fab.width)
+    var maxY = Math.max(1, fabCanvas.height - fab.height)
+    var rx = Math.max(0, Math.min(1, root.fabX / maxX)).toFixed(4)
+    var ry = Math.max(0, Math.min(1, root.fabY / maxY)).toFixed(4)
+    Quickshell.execDetached([
+      "sh", "-c",
+      "mkdir -p -- \"$(dirname -- \"$2\")\" && printf '%s\\n' \"$1\" > \"$2\"",
+      "sh", rx + " " + ry, root.fabPosPath
+    ])
+  }
+
+  function loadFabPosition(raw) {
+    var parts = String(raw || "").trim().split(/\s+/)
+    if (parts.length !== 2) return
+    var rx = parseFloat(parts[0])
+    var ry = parseFloat(parts[1])
+    if (isNaN(rx) || isNaN(ry) || rx < 0 || rx > 1 || ry < 0 || ry > 1) return
+    root.fabRxPending = rx
+    root.fabRyPending = ry
+    root.fabPendingLoad = true
+    root.applyPendingFabPosition()
+  }
+
+  property bool fabPendingLoad: false
+  property real fabRxPending: 0
+  property real fabRyPending: 0
+
+  function applyPendingFabPosition() {
+    if (!root.fabPendingLoad || fabCanvas.width <= 0 || fabCanvas.height <= 0) return
+    root.fabX = root.fabRxPending * Math.max(0, fabCanvas.width - fab.width)
+    root.fabY = root.fabRyPending * Math.max(0, fabCanvas.height - fab.height)
+    root.fabPlaced = true
+    root.fabPendingLoad = false
+  }
+
+  FileView {
+    path: root.fabPosPath
+    printErrors: false
+    onLoaded: root.loadFabPosition(text())
+  }
 
   function writeInset(value) {
     if (!root.insetFilePath) return
@@ -286,7 +335,7 @@ BarWidget {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (!event || String(event.name) !== "openlayer" || root.raiseRemapping) return
+      if (!event || String(event.name) !== "openlayer" || root.raiseRemapping || root.fabDragging) return
       var ns = String(event.data || "")
       if (ns === "" ||
           ns.indexOf("omarchy-osk") === 0 ||
@@ -307,70 +356,149 @@ BarWidget {
     }
   }
 
-  // Auto-tuck the floating circle into the right edge after 4 seconds idle
+  // Auto-tuck the floating circle after 4 seconds idle (dims in place, and
+  // tucks partially into the left/right edge when parked near that edge).
   Timer {
     id: fabIdleTimer
     interval: 4000
-    running: !root.keyboardOpen && !root.fabTucked
+    running: !root.keyboardOpen && !root.fabTucked && !root.fabDragging
     repeat: false
     onTriggered: root.fabTucked = true
   }
 
-  // Small floating circle on the right edge (auto-tucks when idle, hides while keyboard is open)
+  // Draggable floating circle button. The surface spans the screen so dragging
+  // stays smooth at full refresh rate without layer-shell reconfigures, while
+  // `mask` keeps everything outside the button completely click-/touch-through.
   PanelWindow {
     id: fabWindow
     visible: !root.keyboardOpen && !root.raiseRemapping
     color: "transparent"
 
     anchors {
+      top: true
+      bottom: true
+      left: true
       right: true
     }
-    margins {
-      right: 0
-    }
-
-    implicitWidth: 60
-    implicitHeight: 50
 
     WlrLayershell.namespace: "omarchy-osk-fab"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
+    mask: root.fabDragging ? null : fabInputRegion
 
-    Rectangle {
-      id: fab
-      width: 46
-      height: 46
-      anchors.verticalCenter: parent.verticalCenter
-      x: root.fabTucked ? 32 : 2
-      radius: width / 2
-      opacity: root.fabTucked ? 0.30 : 0.92
-      color: fabMouse.pressed ? root.accentColor : root.bgColor
-      border.width: 1.5
-      border.color: root.accentColor
+    Region {
+      id: fabInputRegion
+      item: fab
+    }
 
-      Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-      Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-      Behavior on color { ColorAnimation { duration: 120 } }
+    Item {
+      id: fabCanvas
+      anchors.fill: parent
+      onWidthChanged: root.applyPendingFabPosition()
+      onHeightChanged: root.applyPendingFabPosition()
 
-      Text {
-        anchors.centerIn: parent
-        text: "󰌌"
-        font.family: root.uiFont
-        font.pixelSize: 20
-        color: fabMouse.pressed ? root.bgColor : root.fgColor
+      readonly property real maxFabX: Math.max(4, width - fab.width - 4)
+      readonly property real maxFabY: Math.max(4, height - fab.height - 4)
+      readonly property real baseX: root.fabPlaced
+        ? Math.max(4, Math.min(maxFabX, root.fabX))
+        : Math.max(4, width - fab.width - 8)
+      readonly property real baseY: root.fabPlaced
+        ? Math.max(4, Math.min(maxFabY, root.fabY))
+        : Math.max(4, Math.round((height - fab.height) / 2))
+      readonly property real tuckOffset: {
+        if (!root.fabTucked || root.fabDragging) return 0
+        if (width - (baseX + fab.width) <= 40) return 26
+        if (baseX <= 40) return -26
+        return 0
       }
 
-      MouseArea {
-        id: fabMouse
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        hoverEnabled: true
-        onEntered: {
-          root.fabTucked = false
-          fabIdleTimer.restart()
+      Rectangle {
+        id: fab
+        width: 46
+        height: 46
+        x: fabCanvas.baseX + fabCanvas.tuckOffset
+        y: fabCanvas.baseY
+        radius: width / 2
+        opacity: root.fabDragging ? 1.0 : (root.fabTucked ? 0.30 : 0.92)
+        color: fabMouse.pressed ? root.accentColor : root.bgColor
+        border.width: 1.5
+        border.color: root.accentColor
+
+        Behavior on x {
+          enabled: !root.fabDragging
+          NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
         }
-        onClicked: root.keyboardOpen = true
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 120 } }
+
+        Text {
+          anchors.centerIn: parent
+          text: "󰌌"
+          font.family: root.uiFont
+          font.pixelSize: 20
+          color: fabMouse.pressed ? root.bgColor : root.fgColor
+        }
+
+        MouseArea {
+          id: fabMouse
+          anchors.fill: parent
+          cursorShape: root.fabDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+          hoverEnabled: true
+          preventStealing: true
+
+          property real pressCanvasX: 0
+          property real pressCanvasY: 0
+          property real startFabX: 0
+          property real startFabY: 0
+          property bool dragMoved: false
+
+          onEntered: {
+            root.fabTucked = false
+            fabIdleTimer.restart()
+          }
+          onPressed: function(mouse) {
+            root.fabTucked = false
+            fabIdleTimer.stop()
+            var pt = mapToItem(fabCanvas, mouse.x, mouse.y)
+            pressCanvasX = pt.x
+            pressCanvasY = pt.y
+            startFabX = fabCanvas.baseX
+            startFabY = fabCanvas.baseY
+            dragMoved = false
+          }
+          onPositionChanged: function(mouse) {
+            if (!pressed) return
+            var pt = mapToItem(fabCanvas, mouse.x, mouse.y)
+            var dx = pt.x - pressCanvasX
+            var dy = pt.y - pressCanvasY
+            if (!dragMoved && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+              dragMoved = true
+              root.fabDragging = true
+              root.fabPlaced = true
+            }
+            if (dragMoved) {
+              root.fabX = Math.max(4, Math.min(fabCanvas.maxFabX, startFabX + dx))
+              root.fabY = Math.max(4, Math.min(fabCanvas.maxFabY, startFabY + dy))
+            }
+          }
+          onReleased: {
+            var wasDrag = dragMoved
+            dragMoved = false
+            root.fabDragging = false
+            if (!wasDrag) {
+              root.keyboardOpen = true
+            } else {
+              root.saveFabPosition()
+              fabIdleTimer.restart()
+            }
+          }
+          onCanceled: {
+            dragMoved = false
+            root.fabDragging = false
+            fabIdleTimer.restart()
+          }
+        }
       }
     }
   }
