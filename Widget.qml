@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.Ui
-import qs.Commons
+import qs.Commons as Commons
 
 BarWidget {
   id: root
@@ -18,16 +18,17 @@ BarWidget {
   property bool superActive: false
 
   readonly property bool upper: shiftActive !== capsActive
-  readonly property int keyRadius: Math.max(6, Style.cornerRadius > 0 ? Style.cornerRadius : 8)
-  readonly property color bgColor: Color.popups.background
-  readonly property color borderColor: Color.popups.border
-  readonly property color fgColor: Color.popups.text
-  readonly property color accentColor: Color.accent
+  readonly property int keyRadius: Math.max(6, Commons.Style.cornerRadius > 0 ? Commons.Style.cornerRadius : 8)
+  readonly property color bgColor: Commons.Color.popups.background
+  readonly property color borderColor: Commons.Color.popups.border
+  readonly property color fgColor: Commons.Color.popups.text
+  readonly property color accentColor: Commons.Color.accent
+  readonly property color urgentColor: Commons.Color.urgent
   readonly property color keyBg: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.10)
   readonly property color keyBgPressed: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.35)
   readonly property color modBg: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.18)
   readonly property color keyBorder: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.16)
-  readonly property string uiFont: Style.fontFamily || "monospace"
+  readonly property string uiFont: Commons.Style.fontFamily || "monospace"
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -349,14 +350,14 @@ BarWidget {
                   : (isModOn
                       ? root.accentColor
                       : (isClose
-                          ? Qt.rgba(Color.urgent.r, Color.urgent.g, Color.urgent.b, 0.25)
+                          ? Qt.rgba(root.urgentColor.r, root.urgentColor.g, root.urgentColor.b, 0.25)
                           : (isMod ? root.modBg : root.keyBg)))
 
                 border.width: 1
                 border.color: isModOn
                   ? root.accentColor
                   : (isClose
-                      ? Qt.rgba(Color.urgent.r, Color.urgent.g, Color.urgent.b, 0.65)
+                      ? Qt.rgba(root.urgentColor.r, root.urgentColor.g, root.urgentColor.b, 0.65)
                       : root.keyBorder)
 
                 Text {
@@ -367,7 +368,7 @@ BarWidget {
                   font.bold: keyRect.isModOn || keyRect.isClose
                   color: keyRect.isModOn
                     ? root.bgColor
-                    : (keyRect.isClose ? Color.urgent : root.fgColor)
+                    : (keyRect.isClose ? root.urgentColor : root.fgColor)
                 }
 
                 MouseArea {
