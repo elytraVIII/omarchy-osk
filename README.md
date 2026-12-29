@@ -23,7 +23,7 @@ A native, theme-aware **Quickshell** on-screen keyboard plugin for **Omarchy** (
 - **Floating launch circle:** Renders a small circle (`󰌌`) on the right edge of the screen that launches the keyboard, auto-tucks after 4s idle, and **automatically hides** while the keyboard is open.
 - **Always on top:** Runs on `WlrLayer.Overlay` (above all normal, floating, and fullscreen windows) and watches Hyprland `openlayer` events to auto-raise above newly opened overlays (`omarchy-menu`, notifications, OSD, clipboard, etc.).
 - **Built-in close button & IPC:** Sleek `✕` in the top-right corner, the top-bar toggle icon, and `omarchy-shell osk {show,hide,toggle}`.
-- **Overlay resize signal:** Writes the active keyboard height (`336` or `0`) to `$XDG_RUNTIME_DIR/omarchy-osk-height` so floating menus (`Menu.qml`, `Clipboard.qml`, `Emojis.qml`) can shrink and re-center above the keyboard.
+- **Overlay resize signal:** Writes `<height> <output>` (e.g. `336 DSI-1`) when open — or `0` when hidden — to `$XDG_RUNTIME_DIR/omarchy-osk-height` so floating menus (`Menu.qml`, `Clipboard.qml`, `Emojis.qml`) shrink and re-center above the keyboard only on the active display.
 - **Full tablet layout:** `Esc`, **`F1`–`F12`**, `Del`, numbers/shifted symbols, full QWERTY, `Tab`, `Caps`, `Enter`, sticky `Shift`/`Ctrl`/`Alt`/`Super` modifiers, `Space`, and arrow keys.
 - **Real evdev input (works with all shortcuts):** Uses `ydotool` (`/dev/uinput`) with real Linux keycodes so `Super+K`, `Super+Return`, `Super+Space`, `Ctrl+C`, `Alt+Tab`, and `F1–F12` behave identically to a physical USB keyboard.
 

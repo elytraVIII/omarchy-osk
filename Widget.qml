@@ -33,16 +33,31 @@ BarWidget {
   readonly property color keyBorder: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.16)
   readonly property string uiFont: Commons.Style.fontFamily || "monospace"
   readonly property string ydotoolSocket: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/.ydotool_socket"
-  readonly property string insetFilePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omarchy-osk-height"
+  readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
+  readonly property string insetFilePath: runtimeDir ? runtimeDir + "/omarchy-osk-height" : ""
   readonly property int keyboardHeight: 336
+  readonly property string activeOutput: (oskWindow.screen && oskWindow.screen.name) ? String(oskWindow.screen.name) : ""
 
-  function writeInset(px) {
-    Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" > \"$2\"", "sh", String(px), root.insetFilePath])
+  function writeInset(value) {
+    if (!root.insetFilePath) return
+    Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" > \"$2\"", "sh", String(value), root.insetFilePath])
   }
 
-  onKeyboardOpenChanged: root.writeInset(root.keyboardOpen ? root.keyboardHeight : 0)
-  Component.onCompleted: root.writeInset(root.keyboardOpen ? root.keyboardHeight : 0)
-  Component.onDestruction: root.writeInset(0)
+  function publishInset() {
+    if (!root.keyboardOpen) {
+      root.writeInset("0")
+      return
+    }
+    var payload = root.activeOutput
+      ? root.keyboardHeight + " " + root.activeOutput
+      : String(root.keyboardHeight)
+    root.writeInset(payload)
+  }
+
+  onKeyboardOpenChanged: root.publishInset()
+  onActiveOutputChanged: if (root.keyboardOpen) root.publishInset()
+  Component.onCompleted: root.publishInset()
+  Component.onDestruction: root.writeInset("0")
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
