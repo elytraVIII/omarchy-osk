@@ -47,3 +47,11 @@ omarchy-plugin-enable pipa.osk --section right
 ## Notes
 - Uses `onPressed` on keys for snappy touch responsiveness.
 - One-shot sticky modifiers (`Shift`, `Ctrl`, `Alt`, `Super`) highlight in your theme's accent color and auto-release after the next key tap.
+
+## Thanks & Credits
+
+- **[omacom/omarchy](https://github.com/omacom/omarchy)** — Omarchy shell, plugin API, and `qs.Commons` theme tokens
+- **[Quickshell](https://quickshell.outfoxxed.me/)** — QML Wayland shell framework powering `PanelWindow`, `WlrLayershell`, and IPC
+- **[Hyprland](https://hyprland.org/)** — Wayland compositor and `openlayer` events used for auto-raise
+- **[ydotool](https://github.com/ReimuNotMoe/ydotool)** — `/dev/uinput` evdev input injection so shortcuts match a real USB keyboard
+- **[maakiopus/pipa-alarm](https://github.com/maakiopus/pipa-alarm)** & **[pipa-mainline](https://github.com/pipa-mainline)** — Xiaomi Pad 6 (`pipa`) Linux bring-up where `omarchy-osk` was built and tested
