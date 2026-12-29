@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "pipa.osk",
+  "name": "Omarchy Touch Keyboard",
+  "version": "1.0.0",
+  "author": "elytraVIII",
+  "description": "Theme-aware Quickshell on-screen keyboard for Omarchy with floating right-edge launch circle, F1-F12 keys, sticky modifiers, and close button.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
+  "barWidget": {
+    "displayName": "Touch Keyboard",
+    "description": "Theme-aware on-screen keyboard with floating launch button",
+    "category": "System",
+    "allowMultiple": false
+  }
+}
