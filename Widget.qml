@@ -298,7 +298,8 @@ BarWidget {
           ns === "omarchy-background" ||
           ns === "owe-background" ||
           ns.indexOf("omarchy-bar") === 0 ||
-          ns.indexOf("omarchy-dock") === 0) {
+          ns === "omarchy-dock" ||
+          ns === "omarchy-dock-preview") {
         return
       }
       root.raiseRemapping = true
