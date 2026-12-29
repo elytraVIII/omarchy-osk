@@ -2,10 +2,27 @@
 
 A native, theme-aware **Quickshell** on-screen keyboard plugin for **Omarchy** (`bar-widget` hosted directly inside Omarchy's Quickshell process — no extra daemon).
 
+![omarchy-osk demo](screenshots/demo.gif)
+
+## Screenshots
+
+| Floating Circle (Active) | Auto-Tucked (After 4s Idle) |
+| --- | --- |
+| ![Floating circle active](screenshots/01-fab-active.png) | ![Floating circle tucked](screenshots/02-fab-tucked.png) |
+
+| Keyboard Open | Sticky `Super` Active |
+| --- | --- |
+| ![Keyboard open](screenshots/03-keyboard-open.png) | ![Sticky Super active](screenshots/04-keyboard-super.png) |
+
+| With Terminal (`foot`) | Always On Top of Overlays (`omarchy-menu`) |
+| --- | --- |
+| ![Keyboard with terminal](screenshots/05-keyboard-terminal.png) | ![Keyboard above omarchy-menu](screenshots/06-keyboard-menu.png) |
+
 ## Features
 - **Follows Omarchy themes live:** Uses `qs.Commons.Color` and `qs.Commons.Style` tokens (`Color.popups.*`, `Color.accent`, `Color.urgent`, `Style.fontFamily`, `Style.cornerRadius`), so switching themes recolors the keyboard and launch button immediately.
-- **Floating launch circle:** Renders a small circle (`󰌌`) on the right edge of the screen that launches the keyboard, and **automatically hides** while the keyboard is open.
-- **Built-in close buttons:** `✕` in the top-right corner and `Hide` in the bottom-right corner, plus the top-bar toggle icon.
+- **Floating launch circle:** Renders a small circle (`󰌌`) on the right edge of the screen that launches the keyboard, auto-tucks after 4s idle, and **automatically hides** while the keyboard is open.
+- **Always on top:** Runs on `WlrLayer.Overlay` (above all normal, floating, and fullscreen windows) and watches Hyprland `openlayer` events to auto-raise above newly opened overlays (`omarchy-menu`, notifications, OSD, clipboard, etc.).
+- **Built-in close buttons & IPC:** `✕` in the top-right corner, `Hide` in the bottom-right corner, the top-bar toggle icon, and `omarchy-shell osk {show,hide,toggle}`.
 - **Full tablet layout:** `Esc`, **`F1`–`F12`**, `Del`, numbers/shifted symbols, full QWERTY, `Tab`, `Caps`, `Enter`, sticky `Shift`/`Ctrl`/`Alt`/`Super` modifiers, `Space`, and arrow keys.
 - **Real evdev input (works with all shortcuts):** Uses `ydotool` (`/dev/uinput`) with real Linux keycodes so `Super+K`, `Super+Return`, `Super+Space`, `Ctrl+C`, `Alt+Tab`, and `F1–F12` behave identically to a physical USB keyboard.
 
